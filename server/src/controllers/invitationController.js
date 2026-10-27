@@ -245,11 +245,11 @@ const sendTwilioWhatsAppWithTemplate = async (phone, guest, event, settings) => 
     : `whatsapp:+${rawFrom.replace(/\D/g, '')}`;
 
   // ✅ Template variables matching approved template:
-  // "Hi {{first_name}}, please confirm your appointment with us on {{date}} {{time}}. We are looking forward to seeing you."
+  // "Hi {{first_name}}, please confirm your appointment with us on {{date}} {{time}}."
   const contentVariables = {
-    '1': guest.guestName,                                          // {{first_name}}
-    '2': formatDate(event.date, 'sw'),                             // {{date}}
-    '3': event.time || '',                                         // {{time}}
+    'first_name': guest.guestName,                 // {{first_name}}
+    'date': formatDate(event.date, 'sw'),           // {{date}}
+    'time': event.time || '',                       // {{time}}
   };
 
   const cvString = JSON.stringify(contentVariables);
@@ -388,9 +388,9 @@ exports.sendWhatsApp = asyncHandler(async (req, res) => {
       // ✅ Variables for approved template:
       // "Hi {{first_name}}, please confirm your appointment with us on {{date}} {{time}}."
       const contentVariables = {
-        '1': guest.guestName,                    // {{first_name}}
-        '2': formatDate(guest.event.date, 'sw'), // {{date}}
-        '3': guest.event.time || '',             // {{time}}
+        'first_name': guest.guestName,                    // {{first_name}}
+        'date': formatDate(guest.event.date, 'sw'),       // {{date}}
+        'time': guest.event.time || '',                   // {{time}}
       };
 
       const approvedContentSid = 'HXa0fbce21650e96422d1545a566ff752c';
