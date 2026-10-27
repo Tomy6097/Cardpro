@@ -225,9 +225,9 @@ const sendTwilioWhatsAppWithTemplate = async (phone, guest, event, settings) => 
   const accountSid = settings?.twilioAccountSid || process.env.TWILIO_ACCOUNT_SID;
   const authToken  = settings?.twilioAuthToken  || process.env.TWILIO_AUTH_TOKEN;
   const from       = settings?.twilioWhatsappFrom || process.env.TWILIO_WHATSAPP_FROM;
-  
-  // ✅ Priority: Settings selected template → .env fallback
-  const contentSid = settings?.selectedWhatsappTemplateSid || process.env.TWILIO_CONTENT_SID;
+
+  // ✅ Use the approved appointment template SID
+  const contentSid = 'HXa0fbce21650e96422d1545a566ff752c';
 
   if (!accountSid || !authToken) {
     throw new Error('Twilio credentials not configured. Set TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN.');
@@ -235,12 +235,6 @@ const sendTwilioWhatsAppWithTemplate = async (phone, guest, event, settings) => 
   if (!from) {
     throw new Error('TWILIO_WHATSAPP_FROM not configured.');
   }
-  if (!contentSid) {
-    throw new Error('No WhatsApp template selected. Please select a template in Settings or set TWILIO_CONTENT_SID in .env');
-  }
-
-  const client = twilio(accountSid, authToken);
-  const confirmUrl = buildConfirmUrl(event.slug, guest.verificationCode);
 
   // Normalize phone and from
   const cleanPhone = phone.replace(/\D/g, '');
@@ -250,37 +244,17 @@ const sendTwilioWhatsAppWithTemplate = async (phone, guest, event, settings) => 
     ? rawFrom.replace(/\s/g, '')
     : `whatsapp:+${rawFrom.replace(/\D/g, '')}`;
 
-  // ✅ WhatsApp Template Variables Mapping
-  // IMPORTANT: Twilio templates number variables differently:
-  // - HEADER image is NOT counted in body variables
-  // - Body variables start from {{1}}
-  // - Button URL is separate variable
-  //
-  // Template Structure in Twilio:
-  // HEADER: {{1}} = Card Image URL (not sent in contentVariables - handled by mediaUrl)
-  // BODY:   {{1}} = Guest Name
-  //         {{2}} = Client Name (Bride & Groom)
-  //         {{3}} = Date & Time
-  //         {{4}} = Venue
-  //         {{5}} = Dress Code
-  //         {{6}} = Verification Code
-  // BUTTON: {{7}} = Confirmation URL
+  // ✅ Template variables matching approved template:
+  // "Hi {{first_name}}, please confirm your appointment with us on {{date}} {{time}}. We are looking forward to seeing you."
   const contentVariables = {
-    '1': guest.guestName,
-    '2': event.clientName,
-    '3': formatDate(event.date, 'sw') + (event.time ? ` · ${event.time}` : ''),
-    '4': event.venue,
-    '5': event.dressCode || 'Smart Casual',
-    '6': guest.verificationCode,
-    '7': confirmUrl,
+    '1': guest.guestName,                                          // {{first_name}}
+    '2': formatDate(event.date, 'sw'),                             // {{date}}
+    '3': event.time || '',                                         // {{time}}
   };
-
-  // Note: Header image is sent separately if supported by Twilio SDK
-  // For now, image URL is: guest.cardUrl || event.cardTemplate?.url || event.coverImage?.url
 
   const cvString = JSON.stringify(contentVariables);
 
-  // Use Twilio REST API directly via axios — avoids SDK contentVariables serialization issues
+  // Use Twilio REST API directly via axios
   const twilioUrl = `https://api.twilio.com/2010-04-01/Accounts/${accountSid}/Messages.json`;
   const params = new URLSearchParams();
   params.append('From', fromNumber);
@@ -407,40 +381,26 @@ exports.sendWhatsApp = asyncHandler(async (req, res) => {
   const client = twilio(accountSid, authToken);
 
   try {
-    // MODE 1: Use Twilio Content Template (with image + button)
+    // MODE 1: Use Twilio Content Template (approved)
     if (shouldUseTemplate) {
       const confirmUrl = buildConfirmUrl(guest.event.slug, guest.verificationCode);
       
-      // ✅ WhatsApp Template Variables (Twilio Format)
-      // HEADER: Image variable handled separately
-      // BODY:   {{1}} to {{6}}
-      // BUTTON: {{7}}
+      // ✅ Variables for approved template:
+      // "Hi {{first_name}}, please confirm your appointment with us on {{date}} {{time}}."
       const contentVariables = {
-        '1': guest.guestName,
-        '2': guest.event.clientName,
-        '3': formatDate(guest.event.date, 'sw') + (guest.event.time ? ` · ${guest.event.time}` : ''),
-        '4': guest.event.venue,
-        '5': guest.event.dressCode || 'Smart Casual',
-        '6': guest.verificationCode,
-        '7': confirmUrl,
+        '1': guest.guestName,                    // {{first_name}}
+        '2': formatDate(guest.event.date, 'sw'), // {{date}}
+        '3': guest.event.time || '',             // {{time}}
       };
 
+      const approvedContentSid = 'HXa0fbce21650e96422d1545a566ff752c';
       const cvString = JSON.stringify(contentVariables);
-      console.log('=== sendWhatsApp DEBUG ===');
-      console.log('Guest:', guest.guestName, '| Phone:', guest.phone);
-      console.log('Client Name:', guest.event.clientName);
-      console.log('Card Image:', guest.cardUrl || guest.event.cardTemplate?.url || guest.event.coverImage?.url);
-      console.log('From:', from, '| To:', toNumber);
-      console.log('ContentSid:', contentSid);
-      console.log('ContentVariables:', cvString);
-      console.log('=========================');
 
-      // Use Twilio REST API directly via axios
       const twilioUrl = `https://api.twilio.com/2010-04-01/Accounts/${accountSid}/Messages.json`;
       const params = new URLSearchParams();
       params.append('From', from);
       params.append('To', toNumber);
-      params.append('ContentSid', contentSid);
+      params.append('ContentSid', approvedContentSid);
       params.append('ContentVariables', cvString);
 
       const response = await axios.post(twilioUrl, params, {
@@ -450,7 +410,6 @@ exports.sendWhatsApp = asyncHandler(async (req, res) => {
       });
 
       console.log('Twilio SID:', response.data?.sid, '| Status:', response.data?.status);
-      console.log('Body sent:', response.data?.body?.substring(0, 100));
     } else {
       // MODE 2: Use Plain Text Message (no template, no approval needed)
       const template = customMessage || settings?.defaultWhatsappTemplate || 'Dear {guestName}, You are invited to *{eventName}*\nDate: {date}\nVenue: {venue}\nConfirm: {confirmUrl}';
