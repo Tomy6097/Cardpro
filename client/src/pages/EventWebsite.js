@@ -547,6 +547,79 @@ const EventWebsite = () => {
           </div>
         )}
 
+        {/* ── QR CODE SECTION — big and easy to scan ── */}
+        {guest?.qrCodeUrl && (
+          <div style={{animation:'fadeUp .8s .5s both', marginBottom:'28px'}}>
+            <div style={{
+              background:'rgba(255,255,255,0.05)',
+              border:`1px solid ${pc}33`,
+              borderRadius:'20px',
+              padding:'28px 20px',
+              textAlign:'center',
+            }}>
+              {/* Title */}
+              <p style={{
+                color:`${pc}`,fontSize:'10px',letterSpacing:'4px',
+                textTransform:'uppercase',margin:'0 0 6px',
+                fontFamily:'Inter,sans-serif',fontWeight:600,
+              }}>
+                {lang === 'sw' ? 'MSIMBO WA KUINGIA' : 'ENTRY QR CODE'}
+              </p>
+              <p style={{
+                color:`rgba(255,255,255,0.4)`,fontSize:'12px',
+                margin:'0 0 20px',fontFamily:'Inter,sans-serif',
+              }}>
+                {lang === 'sw' ? 'Onyesha hii kwa scanner mlangoni' : 'Show this to the scanner at the entrance'}
+              </p>
+
+              {/* QR Code — large white background for easy scanning */}
+              <div style={{
+                display:'inline-block',
+                background:'white',
+                padding:'16px',
+                borderRadius:'16px',
+                boxShadow:`0 0 40px ${pc}44`,
+                marginBottom:'16px',
+              }}>
+                <img
+                  src={guest.qrCodeUrl}
+                  alt="QR Code"
+                  style={{
+                    width:'220px',
+                    height:'220px',
+                    display:'block',
+                  }}
+                />
+              </div>
+
+              {/* Verification code below QR */}
+              <div style={{
+                display:'inline-block',
+                background:`${pc}18`,
+                border:`1px solid ${pc}44`,
+                borderRadius:'10px',
+                padding:'8px 20px',
+              }}>
+                <p style={{
+                  color:`rgba(255,255,255,0.5)`,
+                  fontSize:'10px',letterSpacing:'2px',
+                  textTransform:'uppercase',margin:'0 0 4px',
+                  fontFamily:'Inter,sans-serif',
+                }}>
+                  {lang === 'sw' ? 'NAMBA YA KADI' : 'TICKET CODE'}
+                </p>
+                <p style={{
+                  color:pc,fontSize:'22px',fontWeight:700,
+                  letterSpacing:'4px',margin:0,
+                  fontFamily:'Poppins,sans-serif',
+                }}>
+                  {guest.verificationCode}
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* ── INVITATION CARD ── */}
         <div style={{background:'rgba(255,255,255,0.04)',borderRadius:'24px',border:`1px solid ${pc}28`,overflow:'hidden',marginBottom:'20px',animation:'fadeUp .8s .4s both'}}>
           <div style={{height:'2px',background:`linear-gradient(90deg,transparent,${pc},transparent)`}}/>
