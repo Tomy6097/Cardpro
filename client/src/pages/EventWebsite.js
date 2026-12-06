@@ -523,10 +523,27 @@ const EventWebsite = () => {
       {/* ── CONTENT AREA ── */}
       <div style={{maxWidth:'780px',margin:'0 auto',padding:`${photos.length?'0':'60px'} 20px 80px`}}>
 
-        {/* ── ENVELOPE / CARD ── */}
+        {/* ── CARD — shown directly, no envelope ── */}
         {guest?.cardUrl && (
-          <div style={{animation:'fadeUp .8s .3s both'}}>
-            <Envelope guest={guest} pc={pc} bg={bg} ff={ff} t={t} onDownload={handleDownload}/>
+          <div style={{animation:'fadeUp .8s .3s both', marginBottom:'24px'}}>
+            {/* Card image — full width */}
+            <div style={{borderRadius:'16px',overflow:'hidden',boxShadow:'0 24px 64px rgba(0,0,0,0.7)',marginBottom:'20px',border:`1px solid ${pc}44`,maxWidth:'100%'}}>
+              <img src={guest.cardUrl} alt="Card" style={{width:'100%',height:'auto',display:'block'}}/>
+            </div>
+            {/* Download button */}
+            <div style={{display:'flex',gap:'10px',justifyContent:'center',flexWrap:'wrap'}}>
+              <button onClick={handleDownload} className="btn-gold" style={{
+                display:'inline-flex',alignItems:'center',gap:'10px',
+                padding:'13px 28px',
+                background:`linear-gradient(135deg, #b8860b 0%, #d4a017 25%, #C9A84C 50%, #e8c84e 65%, #C9A84C 80%, #a07810 100%)`,
+                color:'#3a1f00',border:'none',borderRadius:'12px',fontSize:'14px',fontWeight:700,
+                cursor:'pointer',fontFamily:ff,transition:'all .25s',
+                boxShadow:'0 6px 24px rgba(0,0,0,0.35)',
+              }}>
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+                {t.downloadCard}
+              </button>
+            </div>
           </div>
         )}
 
