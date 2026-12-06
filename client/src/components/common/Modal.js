@@ -1,11 +1,10 @@
 import React, { useEffect } from 'react';
+import ReactDOM from 'react-dom';
 
 const Modal = ({ isOpen, onClose, title, children, width = '520px', footer }) => {
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = 'hidden';
-      // Scroll page to top so modal is visible without scrolling
-      window.scrollTo({ top: 0, behavior: 'smooth' });
     } else {
       document.body.style.overflow = '';
     }
@@ -14,34 +13,35 @@ const Modal = ({ isOpen, onClose, title, children, width = '520px', footer }) =>
 
   if (!isOpen) return null;
 
-  return (
+  return ReactDOM.createPortal(
     <>
-      {/* Backdrop */}
+      {/* Backdrop — covers entire viewport including sidebar */}
       <div
         onClick={onClose}
         style={{
-          position: 'fixed', inset: 0, zIndex: 999,
+          position: 'fixed',
+          top: 0, left: 0, right: 0, bottom: 0,
+          zIndex: 9998,
           background: 'rgba(26,10,0,0.55)',
           backdropFilter: 'blur(4px)',
         }}
       />
 
-      {/* Outer wrapper — positioned at top center */}
+      {/* Modal — centered on full viewport */}
       <div style={{
         position: 'fixed',
-        inset: 0,
-        zIndex: 1000,
+        top: 0, left: 0, right: 0, bottom: 0,
+        zIndex: 9999,
         display: 'flex',
         alignItems: 'flex-start',
         justifyContent: 'center',
-        paddingTop: '40px',
+        paddingTop: '48px',
         paddingLeft: '16px',
         paddingRight: '16px',
         paddingBottom: '16px',
-        pointerEvents: 'none',
         overflowY: 'auto',
+        pointerEvents: 'none',
       }}>
-        {/* Modal box */}
         <div
           onClick={e => e.stopPropagation()}
           style={{
@@ -93,7 +93,7 @@ const Modal = ({ isOpen, onClose, title, children, width = '520px', footer }) =>
             {children}
           </div>
 
-          {/* Footer — always visible */}
+          {/* Footer */}
           {footer && (
             <div style={{
               padding: '12px 20px',
@@ -110,11 +110,12 @@ const Modal = ({ isOpen, onClose, title, children, width = '520px', footer }) =>
 
       <style>{`
         @keyframes modalIn {
-          from { opacity: 0; transform: translateY(-12px) scale(0.97); }
+          from { opacity: 0; transform: translateY(-16px) scale(0.97); }
           to   { opacity: 1; transform: translateY(0) scale(1); }
         }
       `}</style>
-    </>
+    </>,
+    document.body
   );
 };
 
