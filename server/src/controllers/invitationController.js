@@ -452,6 +452,7 @@ exports.sendWhatsApp = asyncHandler(async (req, res) => {
       success: true, 
       message: 'WhatsApp message sent successfully.',
       mode: shouldUseTemplate ? 'template' : 'plain_text',
+      confirmUrl: shouldUseTemplate ? buildConfirmUrl(guest.event.slug, guest.verificationCode) : undefined,
       warning: shouldUseTemplate ? null : 'Plain text WhatsApp requires WhatsApp Business API approval. Message is queued but may fail if API not approved yet. Check Twilio Console logs in 1-2 minutes for confirmation.'
     });
 

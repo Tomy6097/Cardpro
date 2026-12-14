@@ -79,7 +79,10 @@ const AppRoutes = () => {
         <Route
           path="*"
           element={
-            loading
+            // Never redirect public /event/ pages — they have their own route above
+            window.location.pathname.startsWith('/event/')
+              ? <EventWebsite />
+              : loading
               ? <LoadingScreen />
               : <Navigate to={user ? (user.role === 'scanner' ? '/scanner' : '/dashboard') : '/login'} replace />
           }
