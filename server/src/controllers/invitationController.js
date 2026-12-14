@@ -224,32 +224,34 @@ const sendTwilioWhatsApp = async (phone, message, settings) => {
 const sendTwilioWhatsAppWithTemplate = async (phone, guest, event, settings) => {
   const accountSid = settings?.twilioAccountSid || process.env.TWILIO_ACCOUNT_SID;
   const authToken  = settings?.twilioAuthToken  || process.env.TWILIO_AUTH_TOKEN;
-  const from       = settings?.twilioWhatsappFrom || process.env.TWILIO_WHATSAPP_FROM;
 
-  // ✅ Use the approved appointment template SID
-  const contentSid = 'HXa0fbce21650e96422d1545a566ff752c';
+  // ✅ Resolve Content SID: Settings DB → env var (no hardcoded SID)
+  const contentSid = settings?.selectedWhatsappTemplateSid || process.env.TWILIO_CONTENT_SID;
 
   if (!accountSid || !authToken) {
     throw new Error('Twilio credentials not configured. Set TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN.');
   }
-  if (!from) {
-    throw new Error('TWILIO_WHATSAPP_FROM not configured.');
-  }
+
+  const rawFrom = settings?.twilioWhatsappFrom || process.env.TWILIO_WHATSAPP_FROM || '';
+  if (!rawFrom) throw new Error('TWILIO_WHATSAPP_FROM not configured.');
+
+  if (!contentSid) throw new Error('No WhatsApp template selected. Go to Settings → Messaging and select a template.');
 
   // Normalize phone and from
   const cleanPhone = phone.replace(/\D/g, '');
   const toNumber   = `whatsapp:+${cleanPhone}`;
-  const rawFrom    = settings?.twilioWhatsappFrom || process.env.TWILIO_WHATSAPP_FROM || '';
   const fromNumber = rawFrom.startsWith('whatsapp:')
     ? rawFrom.replace(/\s/g, '')
     : `whatsapp:+${rawFrom.replace(/\D/g, '')}`;
 
-  // ✅ Template variables matching approved template:
-  // "Hi {{first_name}}, please confirm your appointment with us on {{date}} {{time}}."
+  const confirmUrl = buildConfirmUrl(event.slug, guest.verificationCode);
+
+  // ✅ Variables for approved Cardpro invitation template:
+  // Body:   "Mpendwa {{1}}, umealikwa rasmi kushiriki sherehe..."
+  // Button: "Funguo mwaliko" → URL = {{2}}
   const contentVariables = {
-    'first_name': guest.guestName,                 // {{first_name}}
-    'date': formatDate(event.date, 'sw'),           // {{date}}
-    'time': event.time || '',                       // {{time}}
+    '1': guest.guestName,   // {{1}} = Guest Name
+    '2': confirmUrl,        // {{2}} = Confirmation URL (button)
   };
 
   const cvString = JSON.stringify(contentVariables);
@@ -336,7 +338,8 @@ exports.sendWhatsApp = asyncHandler(async (req, res) => {
   if (!guest) return res.status(404).json({ success: false, message: 'Guest not found.' });
 
   const settings = await Settings.findOne();
-  const contentSid = process.env.TWILIO_CONTENT_SID;
+  // ✅ Resolve Content SID: Settings DB (selected template) → env var fallback
+  const contentSid = settings?.selectedWhatsappTemplateSid || process.env.TWILIO_CONTENT_SID;
   const accountSid = settings?.twilioAccountSid || process.env.TWILIO_ACCOUNT_SID;
   const authToken  = settings?.twilioAuthToken  || process.env.TWILIO_AUTH_TOKEN;
 
@@ -353,7 +356,7 @@ exports.sendWhatsApp = asyncHandler(async (req, res) => {
   // ✅ SENDING MODE LOGIC:
   // 1. If customMessage provided → ALWAYS use plain text (override template)
   // 2. If useTemplate=false explicitly → use plain text
-  // 3. If contentSid exists AND no customMessage → use template (default)
+  // 3. If contentSid exists (from Settings or env) AND no customMessage → use template (default)
   // 4. Otherwise → use plain text with default template
   const shouldUseTemplate = !customMessage && useTemplate !== false && !!contentSid;
 
@@ -384,23 +387,22 @@ exports.sendWhatsApp = asyncHandler(async (req, res) => {
     // MODE 1: Use Twilio Content Template (approved)
     if (shouldUseTemplate) {
       const confirmUrl = buildConfirmUrl(guest.event.slug, guest.verificationCode);
-      
-      // ✅ Variables for approved template:
-      // "Hi {{first_name}}, please confirm your appointment with us on {{date}} {{time}}."
+
+      // ✅ Variables for Cardpro invitation template:
+      // Body:   "Mpendwa {{1}}, umealikwa rasmi kushiriki sherehe..."
+      // Button: "Funguo mwaliko" → URL = {{2}}
       const contentVariables = {
-        'first_name': guest.guestName,                    // {{first_name}}
-        'date': formatDate(guest.event.date, 'sw'),       // {{date}}
-        'time': guest.event.time || '',                   // {{time}}
+        '1': guest.guestName,   // {{1}} = Guest Name
+        '2': confirmUrl,        // {{2}} = Confirmation URL (button)
       };
 
-      const approvedContentSid = 'HXa0fbce21650e96422d1545a566ff752c';
       const cvString = JSON.stringify(contentVariables);
 
       const twilioUrl = `https://api.twilio.com/2010-04-01/Accounts/${accountSid}/Messages.json`;
       const params = new URLSearchParams();
       params.append('From', from);
       params.append('To', toNumber);
-      params.append('ContentSid', approvedContentSid);
+      params.append('ContentSid', contentSid);
       params.append('ContentVariables', cvString);
 
       const response = await axios.post(twilioUrl, params, {
@@ -529,7 +531,8 @@ exports.sendBulkWhatsApp = asyncHandler(async (req, res) => {
   if (!event) return res.status(404).json({ success: false, message: 'Event not found.' });
 
   const settings = await Settings.findOne();
-  const contentSid = process.env.TWILIO_CONTENT_SID;
+  // ✅ Resolve Content SID: Settings DB (selected template) → env var fallback
+  const contentSid = settings?.selectedWhatsappTemplateSid || process.env.TWILIO_CONTENT_SID;
 
   // ✅ Determine sending mode (same logic as single send)
   const shouldUseTemplate = !customMessage && useTemplate !== false && !!contentSid;
@@ -644,7 +647,8 @@ exports.inspectTemplate = asyncHandler(async (req, res) => {
   const settings = await Settings.findOne();
   const accountSid = settings?.twilioAccountSid || process.env.TWILIO_ACCOUNT_SID;
   const authToken  = settings?.twilioAuthToken  || process.env.TWILIO_AUTH_TOKEN;
-  const contentSid = process.env.TWILIO_CONTENT_SID || 'HX9e7d3b8a1f973c95c208541772e9d9a9';
+  // ✅ Resolve Content SID: Settings DB → env var fallback
+  const contentSid = settings?.selectedWhatsappTemplateSid || process.env.TWILIO_CONTENT_SID;
 
   if (!accountSid || !authToken) {
     return res.status(400).json({ success: false, message: 'Twilio credentials not configured.' });
@@ -678,8 +682,16 @@ exports.inspectTemplate = asyncHandler(async (req, res) => {
 exports.testWhatsApp = asyncHandler(async (req, res) => {
   const settings = await Settings.findOne();
 
-  const contentSid = process.env.TWILIO_CONTENT_SID || 'HX9e7d3b8a1f973c95c208541772e9d9a9';
+  // ✅ Resolve Content SID: Settings DB → env var fallback
+  const contentSid = settings?.selectedWhatsappTemplateSid || process.env.TWILIO_CONTENT_SID;
   const testTo     = process.env.TWILIO_TEST_TO;
+
+  if (!contentSid) {
+    return res.status(400).json({
+      success: false,
+      message: 'No WhatsApp template selected. Go to Settings → Messaging, add a template and select it.',
+    });
+  }
 
   if (!testTo) {
     return res.status(400).json({
@@ -688,29 +700,17 @@ exports.testWhatsApp = asyncHandler(async (req, res) => {
     });
   }
 
-  // ✅ WhatsApp Template Variables for Testing
-  // HEADER: Image (handled separately by Twilio)
-  // BODY:   {{1}} to {{6}}
-  // BUTTON: {{7}}
+  // ✅ Variables for Cardpro invitation template:
+  // Body:   "Mpendwa {{1}}, umealikwa rasmi kushiriki sherehe..."
+  // Button: "Funguo mwaliko" → URL = {{2}}
   const testData = {
-    cardImageUrl:     req.body.cardImageUrl     || 'https://res.cloudinary.com/demo/image/upload/sample.jpg',
-    guestName:        req.body.guestName        || 'James',
-    clientName:       req.body.clientName       || 'James & Anna',
-    dateTime:         req.body.dateTime         || 'Jumamosi, 22 Desemba 2026 · Saa 3:00 PM',
-    venue:            req.body.venue            || 'Golden Tulip Dar es Salaam',
-    dressCode:        req.body.dressCode        || 'White and Black',
-    verificationCode: req.body.verificationCode || 'CP7821',
-    confirmUrl:       req.body.confirmUrl       || 'https://cardpro-app.onrender.com/event/test?code=CP7821',
+    guestName:  req.body.guestName  || 'James',
+    confirmUrl: req.body.confirmUrl || 'https://cardpro-app.onrender.com/event/test?code=CP7821',
   };
 
   const contentVariables = {
-    '1': testData.guestName,
-    '2': testData.clientName,
-    '3': testData.dateTime,
-    '4': testData.venue,
-    '5': testData.dressCode,
-    '6': testData.verificationCode,
-    '7': testData.confirmUrl,
+    '1': testData.guestName,   // {{1}} = Guest Name
+    '2': testData.confirmUrl,  // {{2}} = Confirmation URL (button)
   };
 
   let messageSid, status, errorMsg, twilioCode;
