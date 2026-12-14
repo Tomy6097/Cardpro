@@ -36,9 +36,20 @@ const ProtectedRoute = ({ children, role }) => {
 const AppRoutes = () => {
   const { user, loading } = useAuth();
 
-  // For public event pages, don't wait for auth
+  // Public event pages — render immediately, skip auth loading
   const isPublicEventPage = window.location.pathname.startsWith('/event/');
-  if (loading && !isPublicEventPage) return <LoadingScreen />;
+  if (isPublicEventPage) {
+    return (
+      <Suspense fallback={<LoadingScreen />}>
+        <Routes>
+          <Route path="/event/:slug" element={<EventWebsite />} />
+          <Route path="*" element={<EventWebsite />} />
+        </Routes>
+      </Suspense>
+    );
+  }
+
+  if (loading) return <LoadingScreen />;
 
   return (
     <Suspense fallback={<LoadingScreen />}>
