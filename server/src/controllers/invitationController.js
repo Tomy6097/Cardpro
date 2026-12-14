@@ -264,6 +264,12 @@ const sendTwilioWhatsAppWithTemplate = async (phone, guest, event, settings) => 
   params.append('ContentSid', contentSid);
   params.append('ContentVariables', cvString);
 
+  // ✅ Optional: attach a static header image if set in Settings
+  // This shows as a media attachment alongside the template message
+  if (settings?.whatsappHeaderImageUrl) {
+    params.append('MediaUrl', settings.whatsappHeaderImageUrl);
+  }
+
   return axios.post(twilioUrl, params, {
     auth: { username: accountSid, password: authToken },
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -472,11 +478,16 @@ exports.sendWhatsApp = asyncHandler(async (req, res) => {
 
     // Parse and return user-friendly error messages
     const friendlyError = parseWhatsAppError(error);
+
+    // ✅ Include full Twilio error details for debugging
+    const twilioDetails = error.response?.data || null;
+
     return res.status(friendlyError.statusCode).json({ 
       success: false, 
       message: friendlyError.message,
       errorCode: error.code || 'UNKNOWN',
-      suggestion: friendlyError.suggestion
+      suggestion: friendlyError.suggestion,
+      twilioError: twilioDetails, // full Twilio error body
     });
   }
 });

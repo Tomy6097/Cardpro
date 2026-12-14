@@ -28,6 +28,7 @@ exports.updateSettings = asyncHandler(async (req, res) => {
     'twilioWhatsappFrom', 'beemApiKey', 'beemSecretKey', 'beemSenderId',
     'cloudinaryCloudName', 'cloudinaryApiKey', 'cloudinaryApiSecret',
     'defaultSmsTemplate', 'defaultWhatsappTemplate',
+    'whatsappHeaderImageUrl',
   ];
 
   for (const field of allowedFields) {

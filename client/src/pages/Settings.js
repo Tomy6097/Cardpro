@@ -253,6 +253,14 @@ const Settings = () => {
             <Input label="Account SID" name="twilioAccountSid" value={settingsForm.twilioAccountSid || ''} onChange={handleSettingChange} placeholder="ACxxxxxxxxxx" />
             <Input label="Auth Token" name="twilioAuthToken" value={settingsForm.twilioAuthToken || ''} onChange={handleSettingChange} type="password" placeholder="Your Twilio Auth Token" />
             <Input label="WhatsApp From Number" name="twilioWhatsappFrom" value={settingsForm.twilioWhatsappFrom || ''} onChange={handleSettingChange} placeholder="whatsapp:+14155238886" />
+            <Input 
+              label="WhatsApp Header Image URL (optional)" 
+              name="whatsappHeaderImageUrl" 
+              value={settingsForm.whatsappHeaderImageUrl || ''} 
+              onChange={handleSettingChange} 
+              placeholder="https://res.cloudinary.com/.../invitation-header.jpg"
+              helpText="Picha hii itaonekana juu ya kila message ya WhatsApp inayotumwa"
+            />
             <Button variant="primary" size="sm" onClick={() => updateMutation.mutate(settingsForm)} loading={updateMutation.isPending}>Save</Button>
           </div>
 

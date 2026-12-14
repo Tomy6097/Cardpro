@@ -38,6 +38,9 @@ const settingsSchema = new mongoose.Schema({
   
   // Selected template (fallback to TWILIO_CONTENT_SID from .env if not set)
   selectedWhatsappTemplateSid: String,
+
+  // ✅ Static header image URL shown with every WhatsApp message
+  whatsappHeaderImageUrl: { type: String, default: '' },
 }, { timestamps: true });
 
 module.exports = mongoose.model('Settings', settingsSchema);
