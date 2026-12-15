@@ -548,6 +548,7 @@ const EventWebsite = () => {
         )}
 
         {/* ── QR CODE SECTION — big and easy to scan ── */}
+        {/* ── QR CODE SECTION — centered, easy to scan ── */}
         {guest?.qrCodeUrl && (
           <div style={{animation:'fadeUp .8s .5s both', marginBottom:'28px'}}>
             <div style={{
@@ -556,6 +557,9 @@ const EventWebsite = () => {
               borderRadius:'20px',
               padding:'28px 20px',
               textAlign:'center',
+              display:'flex',
+              flexDirection:'column',
+              alignItems:'center',
             }}>
               {/* Title */}
               <p style={{
@@ -572,14 +576,14 @@ const EventWebsite = () => {
                 {lang === 'sw' ? 'Onyesha hii kwa scanner mlangoni' : 'Show this to the scanner at the entrance'}
               </p>
 
-              {/* QR Code — large white background for easy scanning */}
+              {/* QR Code — large white background, centered */}
               <div style={{
-                display:'inline-block',
                 background:'white',
                 padding:'16px',
                 borderRadius:'16px',
                 boxShadow:`0 0 40px ${pc}44`,
                 marginBottom:'16px',
+                display:'inline-block',
               }}>
                 <img
                   src={guest.qrCodeUrl}
@@ -942,33 +946,7 @@ const EventWebsite = () => {
           </div>
         )}
 
-        {/* Guest Message to Couple */}
-        {guest && code && !msgSent && (
-          <div style={{background:'rgba(255,255,255,0.03)',borderRadius:'16px',padding:'20px',border:`1px solid ${ac}0d`,marginBottom:'20px',animation:'fadeUp .8s .8s both'}}>
-            <p style={{color:`${ac}44`,fontSize:'10px',textTransform:'uppercase',letterSpacing:'3px',margin:'0 0 14px',fontFamily:'Inter,sans-serif'}}>{t.greetingTitle}</p>
-            <textarea
-              value={guestMsg}
-              onChange={e=>setGuestMsg(e.target.value)}
-              placeholder={t.greetingPlaceholder}
-              rows={3}
-              style={{width:'100%',padding:'12px',background:'rgba(255,255,255,0.06)',border:`1px solid ${ac}18`,borderRadius:'10px',color:`${ac}cc`,fontSize:'14px',fontFamily:'Inter,sans-serif',outline:'none',resize:'vertical',boxSizing:'border-box',marginBottom:'12px',lineHeight:1.6}}
-              onFocus={e=>e.target.style.borderColor=pc}
-              onBlur={e=>e.target.style.borderColor=`${ac}18`}
-            />
-            <button
-              onClick={sendGuestMessage}
-              disabled={!guestMsg.trim()}
-              style={{width:'100%',padding:'12px',background:guestMsg.trim()?`linear-gradient(135deg,${pc}cc,${pc})`:'rgba(255,255,255,0.1)',color:guestMsg.trim()?bg:'rgba(255,255,255,0.3)',border:'none',borderRadius:'10px',fontSize:'14px',fontWeight:600,cursor:guestMsg.trim()?'pointer':'not-allowed',fontFamily:ff,transition:'all .25s'}}
-            >
-              {t.greetingBtn}
-            </button>
-          </div>
-        )}
-        {msgSent && (
-          <div style={{background:'rgba(22,101,52,0.15)',borderRadius:'16px',padding:'16px',textAlign:'center',border:'1px solid rgba(22,101,52,0.3)',marginBottom:'20px',animation:'fadeIn .5s'}}>
-            <p style={{color:'#4ade80',fontSize:'14px',margin:0,fontWeight:600,fontFamily:ff}}>{t.greetingSent}</p>
-          </div>
-        )}
+        {/* Guest Message to Couple — REMOVED */}
 
         {/* Footer */}
         <p style={{textAlign:'center',color:`${ac}22`,fontSize:'11px',marginTop:'40px',letterSpacing:'3px',textTransform:'uppercase',fontFamily:'Inter,sans-serif'}}>
