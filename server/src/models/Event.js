@@ -93,6 +93,12 @@ const eventSchema = new mongoose.Schema({
     caption: { type: String },
   }],
 
+  // Contact Numbers shown on event website (label + number, e.g. "Zawadi: 0788844..")
+  contactNumbers: [{
+    label: { type: String, trim: true },
+    number: { type: String, trim: true },
+  }],
+
 }, { timestamps: true });
 
 // Auto-generate slug

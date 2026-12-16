@@ -31,6 +31,9 @@ const EventWebsiteEditor = () => {
   const [dressColors, setDressColors] = useState([]);
   const [newColorName, setNewColorName] = useState('');
   const [newColorHex, setNewColorHex] = useState('#C9A84C');
+  const [contactNumbers, setContactNumbers] = useState([]);
+  const [newContactLabel, setNewContactLabel] = useState('');
+  const [newContactNumber, setNewContactNumber] = useState('');
 
   const { data: eventData, isLoading } = useQuery({
     queryKey: ['event', eventId],
@@ -49,6 +52,9 @@ const EventWebsiteEditor = () => {
     }
     if (eventData?.event?.nameEn !== undefined) {
       setNameEn(eventData.event.nameEn);
+    }
+    if (eventData?.event?.contactNumbers) {
+      setContactNumbers(eventData.event.contactNumbers);
     }
   }, [eventData]);
 
@@ -98,6 +104,12 @@ const EventWebsiteEditor = () => {
   const deleteVideoMutation = useMutation({
     mutationFn: () => eventsAPI.deleteVideo(eventId),
     onSuccess: () => { qc.invalidateQueries(['event', eventId]); toast.success('Video removed.'); },
+    onError: err => toast.error(err.message),
+  });
+
+  const contactNumbersMutation = useMutation({
+    mutationFn: data => eventsAPI.update(eventId, data),
+    onSuccess: () => { qc.invalidateQueries(['event', eventId]); toast.success('Nambari za mawasiliano zimehifadhiwa.'); },
     onError: err => toast.error(err.message),
   });
 
@@ -244,6 +256,84 @@ const EventWebsiteEditor = () => {
             />
             <Button variant="primary" size="sm" fullWidth onClick={() => welcomeMutation.mutate({ welcomeMessage, nameEn })} loading={welcomeMutation.isPending}>
               Save
+            </Button>
+          </div>
+
+          {/* Contact Numbers */}
+          <div style={{ background: 'var(--white)', borderRadius: 'var(--radius)', boxShadow: 'var(--shadow-md)', border: '1px solid var(--border-light)', padding: '22px' }}>
+            <h3 style={{ fontFamily: 'Poppins', fontSize: '14px', fontWeight: 600, color: 'var(--primary-dark)', margin: '0 0 4px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" strokeWidth="2">
+                <path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 9.81a19.79 19.79 0 01-3.07-8.68A2 2 0 012 .91h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L6.09 8.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/>
+              </svg>
+              Nambari za Mawasiliano
+            </h3>
+            <p style={{ fontSize: '12px', color: 'var(--text-muted)', margin: '0 0 14px' }}>
+              Andika lebo na namba — kwa mfano <strong>Zawadi: 0788844..</strong> au <strong>Wazazi: 0789976..</strong>
+            </p>
+
+            {/* Existing numbers */}
+            {contactNumbers.length > 0 && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '7px', marginBottom: '12px' }}>
+                {contactNumbers.map((c, i) => (
+                  <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 12px', background: 'var(--cream)', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-light)' }}>
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" strokeWidth="2" style={{ flexShrink: 0 }}>
+                      <path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 9.81a19.79 19.79 0 01-3.07-8.68A2 2 0 012 .91h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L6.09 8.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/>
+                    </svg>
+                    <span style={{ flex: 1, fontSize: '13px', color: 'var(--text-primary)' }}>
+                      <strong>{c.label}</strong>: {c.number}
+                    </span>
+                    <button
+                      onClick={() => setContactNumbers(prev => prev.filter((_, j) => j !== i))}
+                      style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--danger, #DC2626)', fontSize: '16px', lineHeight: 1, padding: '0 2px' }}
+                    >×</button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Add new */}
+            <div style={{ display: 'flex', gap: '7px', marginBottom: '10px', flexWrap: 'wrap' }}>
+              <input
+                type="text"
+                placeholder="Lebo (mfano: Zawadi)"
+                value={newContactLabel}
+                onChange={e => setNewContactLabel(e.target.value)}
+                style={{ flex: '1 1 110px', padding: '7px 9px', border: '1px solid var(--border)', borderRadius: 'var(--radius-sm)', fontSize: '12px', outline: 'none' }}
+              />
+              <input
+                type="text"
+                placeholder="Namba (mfano: 0788844...)"
+                value={newContactNumber}
+                onChange={e => setNewContactNumber(e.target.value)}
+                onKeyPress={e => {
+                  if (e.key === 'Enter' && newContactLabel.trim() && newContactNumber.trim()) {
+                    setContactNumbers(prev => [...prev, { label: newContactLabel.trim(), number: newContactNumber.trim() }]);
+                    setNewContactLabel(''); setNewContactNumber('');
+                  }
+                }}
+                style={{ flex: '2 1 150px', padding: '7px 9px', border: '1px solid var(--border)', borderRadius: 'var(--radius-sm)', fontSize: '12px', outline: 'none' }}
+              />
+              <button
+                onClick={() => {
+                  if (newContactLabel.trim() && newContactNumber.trim()) {
+                    setContactNumbers(prev => [...prev, { label: newContactLabel.trim(), number: newContactNumber.trim() }]);
+                    setNewContactLabel(''); setNewContactNumber('');
+                  }
+                }}
+                style={{ padding: '7px 12px', background: 'var(--primary)', color: 'white', border: 'none', borderRadius: 'var(--radius-sm)', fontSize: '12px', cursor: 'pointer', whiteSpace: 'nowrap' }}
+              >
+                + Ongeza
+              </button>
+            </div>
+
+            <Button
+              variant="primary"
+              size="sm"
+              fullWidth
+              onClick={() => contactNumbersMutation.mutate({ contactNumbers })}
+              loading={contactNumbersMutation.isPending}
+            >
+              Hifadhi Nambari
             </Button>
           </div>
         </div>

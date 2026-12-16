@@ -685,6 +685,28 @@ const EventWebsite = () => {
               </div>
             ))}
 
+            {/* Contact Numbers */}
+            {event.contactNumbers?.length > 0 && (
+              <div style={{marginBottom:'18px'}}>
+                <p style={{color:`${ac}44`,fontSize:'10px',textTransform:'uppercase',letterSpacing:'2px',margin:'0 0 8px',fontFamily:'Inter,sans-serif'}}>
+                  {lang==='sw' ? 'Mawasiliano' : 'Contacts'}
+                </p>
+                {event.contactNumbers.map((c, i) => (
+                  <div key={i} style={{display:'flex',alignItems:'center',gap:'14px',padding:'11px 16px',background:'rgba(255,255,255,0.03)',borderRadius:'12px',marginBottom:'8px',border:`1px solid ${ac}0d`}}>
+                    <div style={{marginTop:'0px',flexShrink:0}}>
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={pc} strokeWidth="2">
+                        <path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 9.81a19.79 19.79 0 01-3.07-8.68A2 2 0 012 .91h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L6.09 8.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/>
+                      </svg>
+                    </div>
+                    <div>
+                      <p style={{color:`${ac}44`,fontSize:'10px',letterSpacing:'2px',textTransform:'uppercase',margin:'0 0 2px',fontFamily:'Inter,sans-serif'}}>{c.label}</p>
+                      <a href={`tel:${c.number}`} style={{color:`${ac}cc`,fontSize:'14px',margin:0,lineHeight:1.4,textDecoration:'none',display:'block'}}>{c.number}</a>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
             {/* Countdown */}
             {event.date && !timeLeft.done && (
               <div style={{margin:'28px 0'}}>

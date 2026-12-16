@@ -266,6 +266,8 @@ const GuestList = () => {
   const [scanHistoryGuest, setScanHistoryGuest] = useState(null);
   const [formErrors, setFormErrors] = useState({});
   const [waShareGuest, setWaShareGuest] = useState(null);
+  const [skipModal, setSkipModal] = useState(false);
+  const [skipList, setSkipList] = useState([]);
 
   const { data: eventData } = useQuery({
     queryKey: ['event', eventId],
@@ -323,7 +325,17 @@ const GuestList = () => {
     mutationFn: ({ fd }) => guestsAPI.import(eventId, fd),
     onSuccess: (r) => {
       qc.invalidateQueries(['guests', eventId]);
-      toast.success(`${r.data.imported} guests imported. ${r.data.skipped} skipped.`);
+      const imported = r.data.imported ?? 0;
+      const skipped  = r.data.skipped  ?? 0;
+      const errors   = r.data.errors   || [];
+
+      if (skipped > 0 && errors.length > 0) {
+        setSkipList(errors);
+        setSkipModal(true);
+        toast.success(`${imported} imported. ${skipped} waliskipwa — angalia orodha.`, { duration: 5000 });
+      } else {
+        toast.success(`${imported} guests imported.${skipped > 0 ? ` ${skipped} skipped.` : ''}`);
+      }
     },
     onError: (err) => {
       const msg = err.response?.data?.hint || err.response?.data?.message || err.message;
@@ -854,6 +866,58 @@ const GuestList = () => {
 
       {/* WhatsApp Direct Share Modal */}
       <WhatsAppShareModal guest={waShareGuest} event={event} onClose={() => setWaShareGuest(null)} />
+
+      {/* Import Skip Details Modal */}
+      {skipModal && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
+          <div style={{ background: 'var(--white)', borderRadius: 'var(--radius)', boxShadow: 'var(--shadow-lg)', width: '100%', maxWidth: '520px', maxHeight: '80vh', display: 'flex', flexDirection: 'column' }}>
+            <div style={{ padding: '18px 20px', borderBottom: '1px solid var(--border-light)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <div>
+                <h3 style={{ fontFamily: 'Poppins', fontSize: '15px', fontWeight: 700, color: 'var(--primary-dark)', margin: 0 }}>
+                  Wageni Waliorukwa ({skipList.length})
+                </h3>
+                <p style={{ fontSize: '12px', color: 'var(--text-muted)', margin: '3px 0 0' }}>
+                  Hawa hawakuingizwa — waweza kuwaongeza wewe mwenyewe moja kwa moja
+                </p>
+              </div>
+              <button onClick={() => setSkipModal(false)} style={{ background: 'none', border: 'none', fontSize: '20px', cursor: 'pointer', color: 'var(--text-muted)', lineHeight: 1 }}>×</button>
+            </div>
+            <div style={{ overflow: 'auto', flex: 1, padding: '8px 0' }}>
+              {skipList.map((s, i) => (
+                <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: '12px', padding: '10px 20px', borderBottom: '1px solid var(--border-light)' }}>
+                  <div style={{ width: '28px', height: '28px', borderRadius: '50%', background: 'var(--danger-light, #FEF2F2)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginTop: '1px' }}>
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#DC2626" strokeWidth="2.5"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                  </div>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <p style={{ fontWeight: 600, fontSize: '13px', color: 'var(--text-primary)', margin: '0 0 2px', fontFamily: 'Poppins' }}>
+                      {s.guestName || `Row ${s.row}`}
+                    </p>
+                    <p style={{ fontSize: '12px', color: 'var(--text-muted)', margin: 0 }}>
+                      Sababu: {s.reason}
+                    </p>
+                  </div>
+                  {s.guestName && (
+                    <button
+                      onClick={() => {
+                        setForm(prev => ({ ...emptyForm, guestName: s.guestName }));
+                        setAddModal(true);
+                      }}
+                      style={{ padding: '4px 10px', background: 'var(--primary)', color: 'white', border: 'none', borderRadius: 'var(--radius-sm)', fontSize: '11px', fontWeight: 600, cursor: 'pointer', flexShrink: 0 }}
+                    >
+                      + Ongeza
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+            <div style={{ padding: '14px 20px', borderTop: '1px solid var(--border-light)', display: 'flex', justifyContent: 'flex-end' }}>
+              <button onClick={() => setSkipModal(false)} style={{ padding: '8px 20px', background: 'var(--primary)', color: 'white', border: 'none', borderRadius: 'var(--radius)', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}>
+                Sawa, Nimeelewa
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
